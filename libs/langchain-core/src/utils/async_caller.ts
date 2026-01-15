@@ -94,6 +94,23 @@ export interface AsyncCallerParams {
    * error is not retryable.
    */
   onFailedAttempt?: FailedAttemptHandler;
+  /**
+   * Custom fetch implementation to use for HTTP requests.
+   * Defaults to the global `fetch` function.
+   *
+   * This is useful for environments like React Native where the global
+   * fetch may not be available or a custom implementation is needed.
+   *
+   * @example
+   * ```typescript
+   * import { AsyncCaller } from "@langchain/core/utils/async_caller";
+   *
+   * const caller = new AsyncCaller({
+   *   fetch: myCustomFetch,
+   * });
+   * ```
+   */
+  fetch?: typeof fetch;
 }
 
 export interface AsyncCallerCallOptions {
@@ -120,6 +137,8 @@ export class AsyncCaller {
 
   protected onFailedAttempt: AsyncCallerParams["onFailedAttempt"];
 
+  protected _fetch: typeof fetch;
+
   private queue: (typeof import("p-queue"))["default"]["prototype"];
 
   constructor(params: AsyncCallerParams) {
@@ -127,6 +146,7 @@ export class AsyncCaller {
     this.maxRetries = params.maxRetries ?? 6;
     this.onFailedAttempt =
       params.onFailedAttempt ?? defaultFailedAttemptHandler;
+    this._fetch = params.fetch ?? globalThis.fetch.bind(globalThis);
 
     const PQueue = (
       "default" in PQueueMod ? PQueueMod.default : PQueueMod
@@ -192,7 +212,7 @@ export class AsyncCaller {
 
   fetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch> {
     return this.call(() =>
-      fetch(...args).then((res) => (res.ok ? res : Promise.reject(res)))
+      this._fetch(...args).then((res) => (res.ok ? res : Promise.reject(res)))
     );
   }
 }

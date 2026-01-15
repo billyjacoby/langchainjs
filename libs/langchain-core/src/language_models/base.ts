@@ -276,6 +276,23 @@ export abstract class BaseLangChain<
  * Base interface for language model parameters.
  * A subclass of {@link BaseLanguageModel} should have a constructor that
  * takes in a parameter that extends this interface.
+ *
+ * @remarks
+ * This interface extends {@link AsyncCallerParams} which includes:
+ * - `maxConcurrency`: Maximum number of concurrent API calls
+ * - `maxRetries`: Maximum number of retries for failed API calls
+ * - `fetch`: Custom fetch implementation for environments like React Native
+ *
+ * @example
+ * ```typescript
+ * import { ChatOpenAI } from "@langchain/openai";
+ *
+ * // Using a custom fetch for React Native compatibility
+ * const model = new ChatOpenAI({
+ *   model: "gpt-4",
+ *   fetch: myCustomFetch,
+ * });
+ * ```
  */
 export interface BaseLanguageModelParams
   extends AsyncCallerParams,

@@ -1,8 +1,25 @@
-import { AsyncCaller, AsyncCallerParams } from "./utils/async_caller.js";
+import { AsyncCaller, type AsyncCallerParams } from "./utils/async_caller.js";
 
 /**
  * The parameters required to initialize an instance of the Embeddings
  * class.
+ *
+ * @remarks
+ * This type extends {@link AsyncCallerParams} which includes:
+ * - `maxConcurrency`: Maximum number of concurrent API calls
+ * - `maxRetries`: Maximum number of retries for failed API calls
+ * - `fetch`: Custom fetch implementation for environments like React Native
+ *
+ * @example
+ * ```typescript
+ * import { OpenAIEmbeddings } from "@langchain/openai";
+ *
+ * // Using a custom fetch for React Native compatibility
+ * const embeddings = new OpenAIEmbeddings({
+ *   model: "text-embedding-ada-002",
+ *   fetch: myCustomFetch,
+ * });
+ * ```
  */
 export type EmbeddingsParams = AsyncCallerParams;
 

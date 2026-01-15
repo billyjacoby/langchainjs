@@ -100,4 +100,92 @@ describe("AsyncCaller", () => {
     await expect(() => caller.call(callable)).rejects.toThrow("Bad Request");
     expect(callable).toHaveBeenCalledTimes(1);
   });
+
+  describe("custom fetch", () => {
+    test("should use custom fetch when provided", async () => {
+      const mockResponse = {
+        ok: true,
+        json: () => Promise.resolve({ data: "test" }),
+      } as Response;
+
+      const mockFetch = vi.fn().mockResolvedValue(mockResponse);
+
+      const caller = new AsyncCaller({ fetch: mockFetch, maxRetries: 0 });
+      const result = await caller.fetch("https://example.com/api");
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch).toHaveBeenCalledWith("https://example.com/api");
+      expect(result).toBe(mockResponse);
+    });
+
+    test("should use custom fetch with request options", async () => {
+      const mockResponse = {
+        ok: true,
+        json: () => Promise.resolve({}),
+      } as Response;
+
+      const mockFetch = vi.fn().mockResolvedValue(mockResponse);
+
+      const caller = new AsyncCaller({ fetch: mockFetch, maxRetries: 0 });
+      await caller.fetch("https://example.com/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: "value" }),
+      });
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        "https://example.com/api",
+        expect.objectContaining({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: "value" }),
+        })
+      );
+    });
+
+    test("should reject non-ok responses", async () => {
+      const mockResponse = {
+        ok: false,
+        status: 500,
+        statusText: "Internal Server Error",
+      } as Response;
+
+      const mockFetch = vi.fn().mockResolvedValue(mockResponse);
+
+      const caller = new AsyncCaller({ fetch: mockFetch, maxRetries: 0 });
+
+      // The AsyncCaller.call method wraps non-Error rejections in new Error(),
+      // so we just verify that the fetch rejects when response is not ok
+      await expect(caller.fetch("https://example.com/api")).rejects.toThrow();
+    });
+
+    test("should retry failed fetch requests", async () => {
+      const failResponse = {
+        ok: false,
+        status: 500,
+        statusText: "Internal Server Error",
+      } as Response;
+
+      const successResponse = {
+        ok: true,
+        json: () => Promise.resolve({ success: true }),
+      } as Response;
+
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce(failResponse)
+        .mockResolvedValueOnce(successResponse);
+
+      const caller = new AsyncCaller({ fetch: mockFetch, maxRetries: 2 });
+      const result = await caller.fetch("https://example.com/api");
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(result).toBe(successResponse);
+    });
+
+    test("should default to global fetch when not provided", () => {
+      // This test just verifies that no error is thrown when using default
+      expect(() => new AsyncCaller({})).not.toThrow();
+    });
+  });
 });
